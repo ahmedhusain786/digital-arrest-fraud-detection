@@ -12,6 +12,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, Wand2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -23,21 +24,40 @@ type ReportFormProps = {
 
 export function ReportForm({ open, onOpenChange }: ReportFormProps) {
   const [reportText, setReportText] = useState('');
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const fileToDataURI = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reportText.trim()) {
-      setError('Please enter a message to analyze.');
+    if (!reportText.trim() && !audioFile && !videoFile) {
+      setError('Please provide text, an audio file, or a video file to analyze.');
       return;
     }
     setIsLoading(true);
     setError(null);
     setResult(null);
+
     try {
-      const response = await summarizeScamReport({ reportText });
+      const audioDataUri = audioFile ? await fileToDataURI(audioFile) : undefined;
+      const videoDataUri = videoFile ? await fileToDataURI(videoFile) : undefined;
+
+      const response = await summarizeScamReport({
+        reportText: reportText || undefined,
+        audioDataUri,
+        videoDataUri,
+      });
       setResult(response.summary);
     } catch (err) {
       setError('Failed to analyze the report. Please try again.');
@@ -51,6 +71,8 @@ export function ReportForm({ open, onOpenChange }: ReportFormProps) {
     // Reset state after a delay to allow for exit animation
     setTimeout(() => {
       setReportText('');
+      setAudioFile(null);
+      setVideoFile(null);
       setResult(null);
       setError(null);
       setIsLoading(false);
@@ -59,23 +81,42 @@ export function ReportForm({ open, onOpenChange }: ReportFormProps) {
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Report a Suspicious Message</DialogTitle>
+          <DialogTitle>Report a Suspicious Message, Call or Video</DialogTitle>
           <DialogDescription>
-            Paste the suspicious content below. Our AI will analyze it for scam
-            patterns.
+            Paste suspicious content or upload a file. Our AI will analyze it for scam patterns.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4 py-4">
-          <div className="grid w-full gap-1.5">
-            <Label htmlFor="message">Message Content</Label>
+          <div className="grid w-full gap-2">
+            <Label htmlFor="message">Message Content (optional)</Label>
             <Textarea
               id="message"
               placeholder="Paste the SMS, email, or chat message here..."
               value={reportText}
               onChange={(e) => setReportText(e.target.value)}
-              rows={6}
+              rows={4}
+              disabled={isLoading || !!result}
+            />
+          </div>
+          <div className="grid w-full gap-2">
+            <Label htmlFor="audio">Audio File (optional)</Label>
+            <Input
+              id="audio"
+              type="file"
+              accept="audio/*"
+              onChange={(e) => setAudioFile(e.target.files?.[0] || null)}
+              disabled={isLoading || !!result}
+            />
+          </div>
+          <div className="grid w-full gap-2">
+            <Label htmlFor="video">Video File (optional)</Label>
+            <Input
+              id="video"
+              type="file"
+              accept="video/*"
+              onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
               disabled={isLoading || !!result}
             />
           </div>
@@ -95,9 +136,7 @@ export function ReportForm({ open, onOpenChange }: ReportFormProps) {
             <Button onClick={handleClose}>Close</Button>
           ) : (
             <Button type="submit" onClick={handleSubmit} disabled={isLoading}>
-              {isLoading && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {isLoading ? 'Analyzing...' : 'Submit for Analysis'}
             </Button>
           )}

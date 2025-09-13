@@ -14,7 +14,16 @@ import {z} from 'genkit';
 const SummarizeScamReportInputSchema = z.object({
   reportText: z
     .string()
+    .optional()
     .describe('The text of the scam report to summarize.'),
+  audioDataUri: z
+    .string()
+    .optional()
+    .describe("An audio file of the scam report, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
+  videoDataUri: z
+    .string()
+    .optional()
+    .describe("A video file of the scam report, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
 });
 export type SummarizeScamReportInput = z.infer<typeof SummarizeScamReportInputSchema>;
 
@@ -33,10 +42,18 @@ const prompt = ai.definePrompt({
   output: {schema: SummarizeScamReportOutputSchema},
   prompt: `You are an AI assistant designed to summarize scam reports.
 
-  Please summarize the following scam report, extracting the type of scam, key phrases used by the scammer, and potential financial or data loss. The summary should be concise and easy to understand.
+  Please summarize the following scam report, which may include text, audio, or video. Extract the type of scam, key phrases used by the scammer, and potential financial or data loss. The summary should be concise and easy to understand.
 
   Scam Report:
-  {{reportText}}`,
+  {{#if reportText}}
+  Text: {{{reportText}}}
+  {{/if}}
+  {{#if audioDataUri}}
+  Audio: {{media url=audioDataUri}}
+  {{/if}}
+  {{#if videoDataUri}}
+  Video: {{media url=videoDataUri}}
+  {{/if}}`,
 });
 
 const summarizeScamReportFlow = ai.defineFlow(

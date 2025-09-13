@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import type { Alert } from '@/lib/types';
 import { AlertDetails } from './alert-details';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 type RecentAlertsTableProps = {
   alerts: Alert[];
@@ -37,6 +38,16 @@ const typeIcons = {
   call: <Phone className="h-4 w-4 text-muted-foreground" />,
   video: <Video className="h-4 w-4 text-muted-foreground" />,
 };
+
+function FormattedTimestamp({ timestamp }: { timestamp: string }) {
+  const [formattedDate, setFormattedDate] = useState('');
+
+  useEffect(() => {
+    setFormattedDate(new Date(timestamp).toLocaleString());
+  }, [timestamp]);
+
+  return <>{formattedDate}</>;
+}
 
 export function RecentAlertsTable({ alerts }: RecentAlertsTableProps) {
   const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null);
@@ -93,7 +104,7 @@ export function RecentAlertsTable({ alerts }: RecentAlertsTableProps) {
                       <Badge variant={riskColor}>{alert.riskLevel}</Badge>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
-                      {new Date(alert.timestamp).toLocaleString()}
+                      <FormattedTimestamp timestamp={alert.timestamp} />
                     </TableCell>
                     <TableCell>
                       <DropdownMenu>
@@ -125,6 +136,3 @@ export function RecentAlertsTable({ alerts }: RecentAlertsTableProps) {
     </>
   );
 }
-
-// Add Card components to the import
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
